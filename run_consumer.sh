@@ -1,3 +1,3 @@
 #!/bin/bash
 cd "$(dirname "$0")"
-python -m consumer.consumer
+python3 -m consumer.consumer

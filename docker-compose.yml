@@ -22,3 +22,17 @@ services:
     image: redis:7.2-alpine
     ports:
       - "6380:6379"
+
+  postgres:
+    image: postgres:15-alpine
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_USER: velox
+      POSTGRES_PASSWORD: velox_dev
+      POSTGRES_DB: velox
+    volumes:
+      - velox_pg_data:/var/lib/postgresql/data
+
+volumes:
+  velox_pg_data:

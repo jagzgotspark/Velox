@@ -2,7 +2,7 @@ import redis
 import json
 from datetime import datetime, timezone
 
-r = redis.Redis(host="localhost", port=6379, decode_responses=True)
+r = redis.Redis(host="localhost", port=6380, decode_responses=True)
 
 WINDOW_5MIN = 300
 WINDOW_1HR = 3600
