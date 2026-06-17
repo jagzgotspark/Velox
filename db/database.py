@@ -11,18 +11,32 @@ def init_schema():
         conn.execute(text(schema_sql))
         conn.commit()
 
-def insert_snapshot(user_id, clicks_5min, purchase_count_1hr, session_total_spend, label):
+def insert_snapshot(user_id, clicks_5min, purchase_count_1hr, session_total_spend):
     query = text("""
         INSERT INTO feature_snapshots
-        (user_id, clicks_5min, purchase_count_1hr, session_total_spend, label)
-        VALUES (:user_id, :clicks_5min, :purchase_count_1hr, :session_total_spend, :label)
+        (user_id, clicks_5min, purchase_count_1hr, session_total_spend, label, labeled)
+        VALUES (:user_id, :clicks_5min, :purchase_count_1hr, :session_total_spend, 0, FALSE)
     """)
     with engine.connect() as conn:
         conn.execute(query, {
             "user_id": user_id,
             "clicks_5min": clicks_5min,
             "purchase_count_1hr": purchase_count_1hr,
-            "session_total_spend": session_total_spend,
-            "label": label
+            "session_total_spend": session_total_spend
         })
         conn.commit()
+
+def insert_raw_event(user_id, event_type, price, event_time):
+    query = text("""
+        INSERT INTO raw_events (user_id, event_type, price, event_time)
+        VALUES (:user_id, :event_type, :price, :event_time)
+    """)
+    with engine.connect() as conn:
+        conn.execute(query, {
+            "user_id": user_id,
+            "event_type": event_type,
+            "price": price,
+            "event_time": event_time
+        })
+        conn.commit()
+    

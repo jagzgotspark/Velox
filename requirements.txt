@@ -3,3 +3,6 @@ psycopg2-binary
 faker
 redis
 sqlalchemy
+xgboost
+scikit-learn
+pandas

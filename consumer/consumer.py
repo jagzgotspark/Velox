@@ -1,7 +1,7 @@
 import json
 from kafka import KafkaConsumer
 from features.features import process_event
-from db.database import insert_snapshot
+from db.database import insert_snapshot, insert_raw_event
 
 consumer = KafkaConsumer(
     "user_events",
@@ -17,20 +17,23 @@ for message in consumer:
     event = message.value
     features = process_event(event)
 
-    label = 1 if event["event_type"] == "purchase" else 0
+    insert_raw_event(
+        user_id=event["user_id"],
+        event_type=event["event_type"],
+        price=event["price"],
+        event_time=event["timestamp"]
+    )
 
     insert_snapshot(
         user_id=features["user_id"],
         clicks_5min=features["clicks_5min"],
         purchase_count_1hr=features["purchase_count_1hr"],
-        session_total_spend=features["session_total_spend"],
-        label=label
+        session_total_spend=features["session_total_spend"]
     )
 
     print(
         f"{features['user_id']} | "
         f"clicks_5min={features['clicks_5min']} | "
         f"purchases_1hr={features['purchase_count_1hr']} | "
-        f"spend=₹{features['session_total_spend']} | "
-        f"label={label}"
+        f"spend=₹{features['session_total_spend']}"
     )
