@@ -5,7 +5,7 @@ DATABASE_URL = "postgresql://velox:velox_dev@localhost:5434/velox"
 engine = create_engine(DATABASE_URL)
 
 LABEL_WINDOW_SECONDS = 30
-
+ 
 def label_pending_snapshots():
     cutoff_time = datetime.now(timezone.utc) - timedelta(seconds=LABEL_WINDOW_SECONDS)
 
