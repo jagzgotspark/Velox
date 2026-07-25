@@ -1,15 +1,17 @@
 import pandas as pd
+import numpy as np
 import xgboost as xgb
+import pickle
+import json
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, roc_auc_score
 from sqlalchemy import create_engine
-import pickle
 
 DATABASE_URL = "postgresql://velox:velox_dev@localhost:5434/velox"
 engine = create_engine(DATABASE_URL)
 
 print("Loading data from PostgreSQL...")
-df = pd.read_sql("SELECT * FROM feature_snapshots", engine)
+df = pd.read_sql("SELECT * FROM feature_snapshots WHERE labeled = TRUE", engine)
 print(f"Loaded {len(df)} rows")
 
 FEATURE_COLS = ["clicks_5min", "purchase_count_1hr", "session_total_spend"]
@@ -47,5 +49,19 @@ for feat, imp in zip(FEATURE_COLS, model.feature_importances_):
 
 with open("training/model.pkl", "wb") as f:
     pickle.dump(model, f)
-
 print("\nModel saved to training/model.pkl")
+
+baseline = {
+    col: {
+        "mean": float(X_train[col].mean()),
+        "std": float(X_train[col].std()),
+        "min": float(X_train[col].min()),
+        "max": float(X_train[col].max()),
+        "percentiles": [float(p) for p in np.percentile(X_train[col], [10,20,30,40,50,60,70,80,90,100])]
+    }
+    for col in FEATURE_COLS
+}
+
+with open("training/baseline.json", "w") as f:
+    json.dump(baseline, f, indent=2)
+print("Baseline saved to training/baseline.json")
