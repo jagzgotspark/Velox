@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Velox — Live ML Monitor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0D1117;
+    --surface: #161B22;
+    --border: #21262D;
+    --cyan: #00D4FF;
+    --cyan-dim: rgba(0, 212, 255, 0.12);
+    --amber: #F5A623;
+    --amber-dim: rgba(245, 166, 35, 0.12);
+    --red: #FF4444;
+    --red-dim: rgba(255, 68, 68, 0.12);
+    --green: #3FB950;
+    --green-dim: rgba(63, 185, 80, 0.12);
+    --text: #E6EDF3;
+    --muted: #7D8590;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--cyan);
+    letter-spacing: 0.05em;
+  }
+
+  .logo span {
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .grid-top {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .grid-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+
+  .card-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .card-value {
+    font-family: var(--mono);
+    font-size: 32px;
+    font-weight: 600;
+    color: var(--cyan);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .card-unit {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .card-value.amber { color: var(--amber); }
+  .card-value.green { color: var(--green); }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* Latency chart */
+  .latency-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 80px;
+    margin-bottom: 12px;
+  }
+
+  .bar {
+    flex: 1;
+    background: var(--cyan);
+    border-radius: 2px 2px 0 0;
+    opacity: 0.7;
+    transition: height 0.3s ease;
+    min-height: 2px;
+  }
+
+  .latency-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .stat {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .stat-unit {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* Drift table */
+  .drift-row {
+    display: grid;
+    grid-template-columns: 1fr 80px 100px 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .drift-row:last-child { border-bottom: none; }
+
+  .drift-feature {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .drift-psi {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .drift-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-align: center;
+  }
+
+  .badge-ok { background: var(--green-dim); color: var(--green); }
+  .badge-warn { background: var(--amber-dim); color: var(--amber); }
+  .badge-alert { background: var(--red-dim); color: var(--red); }
+
+  .drift-bar-wrap {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .drift-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  .fill-ok { background: var(--green); }
+  .fill-warn { background: var(--amber); }
+  .fill-alert { background: var(--red); }
+
+  .last-updated {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    margin-top: 16px;
+  }
+
+  .ticker {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+    min-height: 16px;
+    transition: color 0.2s;
+  }
+
+  .ticker.flash { color: var(--cyan); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">VELOX <span>/ ml monitor</span></div>
+  <div class="status-pill">
+    <div class="pulse"></div>
+    <span id="status-text">connecting...</span>
+  </div>
+</header>
+
+<div class="grid-top">
+  <div class="card">
+    <div class="card-label">Total Predictions</div>
+    <div class="card-value" id="total-requests">—</div>
+    <div class="card-unit">requests served</div>
+    <div class="ticker" id="req-ticker"></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Active Users</div>
+    <div class="card-value green" id="active-users">—</div>
+    <div class="card-unit">in redis feature store</div>
+  </div>
+  <div class="card">
+    <div class="card-label">p50 Latency</div>
+    <div class="card-value" id="p50">—</div>
+    <div class="card-unit">milliseconds</div>
+  </div>
+  <div class="card">
+    <div class="card-label">p99 Latency</div>
+    <div class="card-value amber" id="p99">—</div>
+    <div class="card-unit">milliseconds</div>
+  </div>
+</div>
+
+<div class="grid-bottom">
+  <div class="card">
+    <div class="section-title">Prediction Latency — last 20 requests</div>
+    <div class="latency-chart" id="latency-chart"></div>
+    <div class="latency-stats">
+      <div class="stat">
+        <div class="stat-label">p50</div>
+        <div class="stat-value" id="stat-p50">—</div>
+        <div class="stat-unit">ms</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">p95</div>
+        <div class="stat-value" id="stat-p95">—</div>
+        <div class="stat-unit">ms</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">p99</div>
+        <div class="stat-value" id="stat-p99">—</div>
+        <div class="stat-unit">ms</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Feature Drift — PSI vs training baseline</div>
+    <div id="drift-table"></div>
+    <div style="margin-top: 14px; padding: 10px 12px; background: var(--bg); border-radius: 6px; border: 1px solid var(--border);">
+      <div style="font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 6px;">PSI THRESHOLDS</div>
+      <div style="display: flex; gap: 16px;">
+        <span style="font-family: var(--mono); font-size: 11px; color: var(--green);">▪ &lt;0.10 stable</span>
+        <span style="font-family: var(--mono); font-size: 11px; color: var(--amber);">▪ 0.10–0.25 watch</span>
+        <span style="font-family: var(--mono); font-size: 11px; color: var(--red);">▪ &gt;0.25 retrain</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="last-updated">last updated: <span id="last-updated">—</span></div>
+
+<script>
+  const API = 'http://localhost:8000';
+  let prevRequests = 0;
+
+  function fmt(n) {
+    return n === 0 ? '0' : n.toFixed(2);
+  }
+
+  function renderLatencyChart(samples) {
+    const chart = document.getElementById('latency-chart');
+    if (!samples || samples.length === 0) {
+      chart.innerHTML = '<div style="color:var(--muted);font-family:var(--mono);font-size:11px;width:100%;text-align:center;padding-top:30px;">no requests yet — run the benchmark</div>';
+      return;
+    }
+    const max = Math.max(...samples, 1);
+    chart.innerHTML = samples.map(v => {
+      const h = Math.max((v / max) * 80, 2);
+      const color = v > 10 ? 'var(--amber)' : 'var(--cyan)';
+      return `<div class="bar" style="height:${h}px;background:${color}" title="${v.toFixed(2)}ms"></div>`;
+    }).join('');
+  }
+
+  function renderDrift(drift) {
+    const table = document.getElementById('drift-table');
+    if (!drift) return;
+
+    table.innerHTML = Object.entries(drift).map(([feat, d]) => {
+      const psi = d.psi;
+      const status = d.status;
+      const badgeClass = status === 'ok' ? 'badge-ok' : status === 'warn' ? 'badge-warn' : 'badge-alert';
+      const fillClass = status === 'ok' ? 'fill-ok' : status === 'warn' ? 'fill-warn' : 'fill-alert';
+      const psiColor = status === 'ok' ? 'var(--green)' : status === 'warn' ? 'var(--amber)' : 'var(--red)';
+      const barWidth = Math.min((psi / 10) * 100, 100);
+      const label = status === 'insufficient_data' ? 'no data' : status.toUpperCase();
+
+      return `
+        <div class="drift-row">
+          <div class="drift-feature">${feat}</div>
+          <div class="drift-psi" style="color:${psiColor}">${psi.toFixed(4)}</div>
+          <div><span class="drift-badge ${badgeClass}">${label}</span></div>
+          <div class="drift-bar-wrap">
+            <div class="drift-bar-fill ${fillClass}" style="width:${barWidth}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function poll() {
+    try {
+      const resp = await fetch(`${API}/metrics`);
+      if (!resp.ok) throw new Error('server error');
+      const data = await resp.json();
+
+      document.getElementById('status-text').textContent = 'live';
+      document.getElementById('total-requests').textContent = data.total_requests.toLocaleString();
+      document.getElementById('active-users').textContent = data.active_users;
+
+      const lat = data.latency;
+      document.getElementById('p50').textContent = fmt(lat.p50);
+      document.getElementById('p99').textContent = fmt(lat.p99);
+      document.getElementById('stat-p50').textContent = fmt(lat.p50);
+      document.getElementById('stat-p95').textContent = fmt(lat.p95);
+      document.getElementById('stat-p99').textContent = fmt(lat.p99);
+
+      renderLatencyChart(lat.samples);
+      renderDrift(data.drift);
+
+      const delta = data.total_requests - prevRequests;
+      const ticker = document.getElementById('req-ticker');
+      if (delta > 0) {
+        ticker.textContent = `+${delta} in last 2s`;
+        ticker.classList.add('flash');
+        setTimeout(() => ticker.classList.remove('flash'), 500);
+      }
+      prevRequests = data.total_requests;
+
+      document.getElementById('last-updated').textContent = new Date().toLocaleTimeString();
+    } catch (e) {
+      document.getElementById('status-text').textContent = 'disconnected — is server running?';
+    }
+  }
+
+  poll();
+  setInterval(poll, 2000);
+</script>
+</body>
+</html>
